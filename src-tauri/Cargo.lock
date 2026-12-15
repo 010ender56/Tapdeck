@@ -2373,26 +2373,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kumasio"
-version = "0.4.0"
-dependencies = [
- "log",
- "serde",
- "serde_json",
- "store",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-fs",
- "tauri-plugin-log",
- "tauri-plugin-notification",
- "tauri-plugin-sql",
- "tauri-plugin-store",
- "tauri-plugin-window-state",
-]
-
-[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4625,6 +4605,26 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tapdeck"
+version = "0.5.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "store",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-log",
+ "tauri-plugin-notification",
+ "tauri-plugin-sql",
+ "tauri-plugin-store",
+ "tauri-plugin-window-state",
 ]
 
 [[package]]

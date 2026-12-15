@@ -10,6 +10,7 @@ import {
   generateNavbar,
   save,
   copy,
+  deleteSet
 } from "./lib.js";
 import { createIcons, Trash, Download } from "lucide";
 import Papa from "papaparse";
@@ -516,17 +517,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   deleteSetBtn.addEventListener("click", async () => {
     if (confirm("Are you sure you want to delete this quiz set?")) {
-      delete state.sets[state.currentSet];
-      const remaining = Object.keys(state.sets);
-      if (remaining.length === 0) {
-        const id = `i${Date.now()}`;
-        state.sets[id] = createSetTemplate("quiz");
-        state.currentSet = id;
+      const deleted = await deleteSet(state.currentSet, state);
+      if (deleted) {
+        await saveFullState(state);
+        window.location.href = "./index.html";
       } else {
-        state.currentSet = remaining[0];
+        alert("Failed to delete set.");
       }
-      await saveState();
-      window.location.href = "./index.html";
     }
   });
 

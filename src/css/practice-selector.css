@@ -114,3 +114,48 @@ canvas#confidence-chart {
     border: 1px solid var(--border-darker);
     border-radius: 12px;
 }
+
+.setting-container, .setting-fieldset {
+    margin: 15px 0 20px;
+    display: block;
+    border: 1px solid var(--border-main);
+    border-radius: 8px;
+    padding: 12px 16px 16px 16px;
+    background: var(--surface);
+}
+
+.setting-container input, .setting-fieldset input, .setting-fieldset select {
+    margin-top: 5px;
+    margin-bottom: 8px;
+}
+
+.setting-container label, .setting-fieldset label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.setting-descriptor {
+    display: block;
+    font-family: inter;
+    font-size: 0.9em;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.pq-actions {
+    display: flex;
+    gap: 5px;
+    flex-direction: row;
+}
+
+#reset-pq-settings {
+    margin-left: auto;
+}
+
+#pq-reverse-order span {
+    font-weight: bold;
+}
+
+.cta span {
+    color: var(--bg);
+}

@@ -3,10 +3,6 @@ body {
     min-height: 100vh;
 }
 
-body header {
-    
-}
-
 .settings-layout {
     display: grid; 
     grid-template-columns: 240px 1fr;

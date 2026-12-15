@@ -5,40 +5,73 @@
         <title>Import</title>
         <link rel="stylesheet" href="./css/style.css" />
         <link rel="stylesheet" href="./css/import.css" />
+        <link rel="icon" href="./assets/tapdeck.svg">
     </head>
 
     <body>
         <main>
             <div class="import-container">
                 <div class="import-group">
-                    <label>Import Method</label>
+                    <h1>Import</h1>
+
+                    <button class="btn method-btn active" id="method-paste">Paste Text</button>
+                    <button class="btn method-btn" id="method-file">Upload File</button>
+
+                    <hr />
+
                     <div class="import-methods">
-                        <button class="btn method-btn active" id="method-paste">Paste Text</button>
-                        <button class="btn method-btn" id="method-file">Upload File</button>
+                        <div class="row">
+                            <input type="radio" name="separator" value="tab" id="sep-tab" checked />
+                            <label for="sep-tab">Tab <code>&#8676;</code></label>
+                        </div>
+                        <div class="row">
+                            <input type="radio" name="separator" value="comma" id="sep-comma" />
+                            <label for="sep-comma">Comma <code>,</code></label>
+                        </div>
+                        <div class="row">
+                            <input type="radio" name="separator" value="semicolon" id="sep-semi" />
+                            <label for="sep-semi">Semicolon <code>;</code></label>
+                        </div>
+                        <div class="row">
+                            <input type="radio" name="separator" value="pipe" id="sep-pipe" />
+                            <label for="sep-pipe">Pipe <code>|</code></label>
+                        </div>
                     </div>
                 </div>
+
+                <hr />
 
                 <div id="paste-section" class="import-section active">
                     <div class="import-group">
                         <label for="import-text">Flashcards Data</label>
-                        <textarea id="import-text" placeholder="Paste your flashcards here...&#10;Example (Tab): Term\tDefinition&#10;Example (Comma): Term,Definition;"></textarea>
+                        <textarea
+                            id="import-text"
+                            placeholder="Paste your flashcards here...&#10;Select a separator above (Tab, Comma, Semicolon, or Pipe)&#10;Example (Tab): Term	Definition&#10;Example (Comma): Term,Definition;"
+                        ></textarea>
                     </div>
                 </div>
 
                 <div id="file-section" class="import-section">
                     <div class="import-group">
-                        <label>Select File</label>
+                        <label for="file-input">Select File</label>
                         <div id="drop-zone" class="drop-zone">
                             <p>Drag & drop a .txt or .csv file here</p>
                             <span>or</span>
                             <button class="btn" id="browse-btn">Browse Files</button>
-                            <input type="file" id="file-input" accept=".txt,.csv" style="display: none;" />
+                            <input
+                                type="file"
+                                id="file-input"
+                                accept=".txt,.csv"
+                                style="display: none"
+                            />
                         </div>
                     </div>
                 </div>
 
                 <div class="import-actions">
-                    <button class="btn" id="back" onclick="window.location.href = './index.html'">Cancel</button>
+                    <button class="btn" id="back" onclick="window.location.href = './index.html'">
+                        Cancel
+                    </button>
                     <button class="btn btn-primary" id="import-btn">Import Flashcards</button>
                 </div>
             </div>
