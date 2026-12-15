@@ -13,13 +13,14 @@
     gap: 0.5rem;
 }
 
-.import-group label {
-    font-weight: bold;
+.import-section .import-group label {
     font-size: 1.1rem;
+    font-weight: bold;
 }
 
 .import-methods {
     display: flex;
+    flex-direction: column;
     gap: 0.5rem;
 }
 
