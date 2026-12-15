@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "kumasio",
+  "productName": "tapdeck",
   "version": "../package.json",
-  "identifier": "com.ender.kumasio",
+  "identifier": "com.ender.tapdeck",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173/",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Kumasio",
+        "title": "Tapdeck",
         "width": 800,
         "height": 600,
         "resizable": true,

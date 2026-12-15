@@ -1,3 +1,4 @@
+import { cancel } from "@tauri-apps/plugin-notification";
 import {
   loadTheme,
   createImageUploader,
@@ -123,11 +124,16 @@ const SETTINGS_CONFIG = {
 let state;
 let currentCategory = "general";
 
+// callback registry for settings loaded
+const settingsLoadedCallbacks = [];
+export function onSettingsLoaded(cb) {
+  settingsLoadedCallbacks.push(cb);
+}
+
 async function initApp() {
   state = await getState();
-  if (state) {
-    loadTheme(state.userPrefs.theme);
-  }
+  // call all registered callbacks with the loaded state
+  settingsLoadedCallbacks.forEach(cb => cb(state));
 
   renderSidebar();
   renderContent();
@@ -138,28 +144,8 @@ async function initApp() {
     const backUrl = urlParams.get("back");
     const backSet = urlParams.get("set");
     const backBtn = document.getElementById("back");
-
-    console.log(backUrl);
-
     backBtn.onclick = () => {
       switch (backUrl) {
-        case "home":
-          window.location.href = "./index.html";
-          break;
-        case "editor":
-          if (backSet) {
-            window.location.href = `./editor.html?set=${backSet}`;
-          } else {
-            window.location.href = "./editor.html";
-          }
-          break;
-        case "quiz":
-          if (backSet) {
-            window.location.href = `./quiz.html?set=${backSet}`;
-          } else {
-            window.location.href = "./quiz.html";
-          }
-          break;
         case "import":
           window.location.href = "./import.html";
           break;
@@ -178,9 +164,7 @@ async function initApp() {
     let humanFriendlyPageName = backUrl.includes("?") ? backUrl.split("?")[0] : backUrl; // remove the URL queries
     humanFriendlyPageName = humanFriendlyPageName.includes("-") ? humanFriendlyPageName.split("-").join(" ") : humanFriendlyPageName; // remove hyphens
     humanFriendlyPageName = capitalize(humanFriendlyPageName, true); // finally, capitalize the string in title case
-    
-    document.getElementById("back").textContent =
-      `Back to ${humanFriendlyPageName}`;
+    document.getElementById("back").textContent = `Back to ${humanFriendlyPageName}`;
   } else {
     // no match found, redirect the user to the homepage
     document.getElementById("back").textContent = "Back to Home";
@@ -189,6 +173,15 @@ async function initApp() {
     };
   }
 }
+
+// Register theme loader as a callback
+onSettingsLoaded((state) => {
+  if (state && state.userPrefs && state.userPrefs.theme) {
+    loadTheme(state.userPrefs.theme);
+  }
+});
+
+
 
 function renderSidebar() {
   const sidebar = document.getElementById("settings-sidebar");
@@ -326,32 +319,65 @@ function createSettingElement(setting) {
     input.onclick = () => handleAction(setting.action);
   } else if (setting.type === "keyboard-shortcut") {
     input = document.createElement("button");
+    input.type = "button";
     input.className = "kbd-button";
     input.textContent = finalValue === " " ? "Spacebar" : finalValue || "None";
-
+    
     input.onclick = () => {
-      input.textContent = "Press any key...";
+      // Prevent stacking listeners if clicked multiple times
+      if (input.classList.contains("listening")) return;
+    
+      const previousText = input.textContent;
+      input.textContent = "Press any key... (Esc to unassign)";
       input.classList.add("listening");
-
+    
+      const cleanup = () => {
+        input.classList.remove("listening");
+        window.removeEventListener("keydown", handleKeyDown, true);
+        window.removeEventListener("blur", cancelRecording);
+      };
+    
+      const cancelRecording = () => {
+        input.textContent = previousText;
+        cleanup();
+      };
+    
       const handleKeyDown = (e) => {
         e.preventDefault();
-        let shortcut = [];
+        e.stopPropagation();
+    
+        const modifierKeys = ["Control", "Alt", "Shift", "Meta"];
+        if (modifierKeys.includes(e.key)) return;
+    
+        // allow esc to revert unless combined
+        if (e.key === "Escape" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+          input.textContent = "None";
+          updateSetting(setting.id, "");
+          cleanup()
+          return;
+        }
+    
+        const shortcut = [];
         if (e.ctrlKey) shortcut.push("Ctrl");
         if (e.altKey) shortcut.push("Alt");
         if (e.shiftKey) shortcut.push("Shift");
         if (e.metaKey) shortcut.push("Meta");
 
-        const modifierKeys = ["Control", "Alt", "Shift", "Meta"];
-        if (!modifierKeys.includes(e.key)) {
-          shortcut.push(e.key);
-        }
-
-        const shortcutString = shortcut.join(" + ") || e.key;
+        let keyName = e.key;
+        if (keyName === " ") keyName = "Spacebar";
+        else if (keyName.length === 1) keyName = keyName.toUpperCase();
+    
+        shortcut.push(keyName);
+    
+        const shortcutString = shortcut.join(" + ");
+        input.textContent = shortcutString;
+        cleanup();
         updateSetting(setting.id, shortcutString);
-        window.removeEventListener("keydown", handleKeyDown);
       };
-
-      window.addEventListener("keydown", handleKeyDown);
+    
+      window.addEventListener("keydown", handleKeyDown, true);
+      window.addEventListener("blur", cancelRecording);
+      window.addEventListener("mousedown", cancelRecording);
     };
   }
 
@@ -373,7 +399,8 @@ function createSettingElement(setting) {
 async function updateSetting(id, value) {
   state = await updateState(`userPrefs.${id}`, value);
   if (id === "theme") {
-    loadTheme(value);
+    // Use the callback system for theme changes as well
+    settingsLoadedCallbacks.forEach(cb => cb(state));
   }
   renderSettingsList();
 }

@@ -38,6 +38,6 @@ test('homepage has basic UI loaded', async ({ page }) => {
 test('can create a flashcard set', async ({ page }) => {
   await page.goto('http://localhost:5173/');
   await page.click('button#newFlashcard');
-  await page.waitForURL('http://localhost:5173/Kumasio/editor.html?type=flashcards');
-  await expect(page).toHaveURL('http://localhost:5173/Kumasio/editor.html?type=flashcards');
+  await page.waitForURL('http://localhost:5173/Tapdeck/editor.html?type=flashcards');
+  await expect(page).toHaveURL('http://localhost:5173/Tapdeck/editor.html?type=flashcards');
 });
