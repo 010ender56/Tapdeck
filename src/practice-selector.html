@@ -5,6 +5,7 @@
         <title>Practice Selector</title>
         <link rel="stylesheet" href="./css/style.css" />
         <link rel="stylesheet" href="./css/practice-selector.css" />
+        <link rel="icon" href="./assets/tapdeck.svg">
     </head>
 
     <body>
@@ -51,7 +52,7 @@
                     <div class="analytics">
                         <div class="tab-group" id="overview-tab">
                             <h3>Your overview</h3>
-                            
+
                             <div class="analytics-stats">
                                 <span id="analytics-count">0 total flashcards</span>
                                 <span id="analytics-rating1">0 flashcards to study</span>
@@ -68,14 +69,56 @@
 
                         <div class="tab-group hidden" id="practice-quiz-tab">
                             <h3>Configure your practice quiz</h3>
-                            <div class="row">
-                                <label>How many answers per question:</label>
-                                <input type="number" placeholder="4" value="4">
-                            </div>
+                            <fieldset class="setting-fieldset">
+                                <legend>Answers per question</legend>
+                                <label for="pq-answers">How many answers per question:</label>
+                                <input type="number" id="pq-answers" placeholder="4" value="4" min="1">
+                            </fieldset>
 
+                            <fieldset class="setting-fieldset">
+                                <legend>Change answers</legend>
+                                <label for="pq-can-change">
+                                    <input type="checkbox" id="pq-can-change">
+                                    Allow changing after question is done
+                                </label>
+                                <p class="setting-descriptor">Enable this setting to allow editing your response after you move on to another question.</p>
+                            </fieldset>
+
+                            <fieldset class="setting-fieldset">
+                                <legend>Question order</legend>
+                                <label for="pq-order">Generate questions...</label>
+                                <select id="pq-order">
+                                    <option value="original">in the original order</option>
+                                    <option value="random" selected>randomly</option>
+                                    <option value="difficulty">Based on difficulty</option>
+                                </select>
+                                <button class="btn" id="pq-reverse-order">Reverse order <span>(Currently Top → Bottom)</span></button>
+                            </fieldset>
+
+                            <fieldset class="setting-fieldset">
+                                <legend>Question Types</legend>
+                                <div id="pq-question-types">
+                                    <label class="checkboxCard">
+                                        <input type="checkbox" id="pq-type-mc" value="multiple" checked>
+                                        Multiple Choice
+                                    </label>
+                                    <label class="checkboxCard">
+                                        <input type="checkbox" id="pq-type-short" value="short" checked>
+                                        Short Text Answer
+                                    </label>
+                                    <label class="checkboxCard">
+                                        <input type="checkbox" id="pq-type-long" value="long" checked>
+                                        Long Text Answer
+                                    </label>
+                                </div>
+                                <p class="setting-descriptor">Select which types of questions will appear in your practice quiz. You can choose more than one.</p>
+                            </fieldset>
                             <hr />
-                            
-                            <button class="cta" onclick="document.getElementById('take-btn').click()">Start</button>
+
+                            <div class="pq-actions">
+                                <button class="cta" onclick="document.getElementById('take-btn').click()">Start</button>
+                                <button class="danger" id="reset-pq-settings">Reset Settings</button>
+                            </div>
                         </div>
 
                         <div class="tab-group hidden" id="card-list-tab">
