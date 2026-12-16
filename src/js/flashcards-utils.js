@@ -143,40 +143,27 @@ export function generatePracticeQuiz(questions, config = {}) {
   // determine the list of types to generate from
   const typesToUse = questionTypes.length > 0 ? questionTypes : ["multiple"];
 
-  const quiz = [];
-
-  entries.forEach(([term, correct], idx) => {
-    let alg = algorithm;
-    if (!config.algorithm) {
+  let quiz = entries.map(([term, correct], idx) => {
       const chosenType = typesToUse[idx % typesToUse.length];
-      alg = mapTypeToAlgorithm(chosenType);
-    }
-    quiz.push(
-      generateOneQuestion([term, correct], otherDefs, {
+      const alg = algorithm || mapTypeToAlgorithm(chosenType);
+  
+      return generateOneQuestion([term, correct], otherDefs, {
         algorithm: alg,
         numAnswers,
         canChange,
         required: true,
-      })
-    );
-  });
-
-  const allowedTypes = new Set();
-  if (questionTypes.includes("multiple")) allowedTypes.add("multiple-choice");
-  if (questionTypes.includes("short")) allowedTypes.add("short-answer");
-  if (questionTypes.includes("long")) allowedTypes.add("long-answer");
-  const filteredQuiz = allowedTypes.size > 0 ? quiz.filter((q) => allowedTypes.has(q.type)) : quiz;
-
-  if (order === "random") {
-    filteredQuiz = shuffle(filteredQuiz);
-  } else if (order === "difficulty") {
-    // todo: add difficulty metadata
-  }
-
-  // apply direction
-  if (!sortTopBottom) {
-    filteredQuiz.reverse();
-  }
-
-  return filteredQuiz;
+      });
+    });
+  
+    if (order === "random") {
+      quiz = shuffle(quiz);
+    } else if (order === "difficulty") {
+      // todo: add difficulty metadata
+    }
+  
+    if (!sortTopBottom) {
+      quiz.reverse();
+    }
+  
+    return quiz;
 }
