@@ -8,6 +8,8 @@ body {
 }
 
 header {
+    background-color: var(--bg);
+    border: none;
     margin: auto;
     transform: translateY(30px);
 }
