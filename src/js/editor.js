@@ -26,6 +26,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
   });
 
+  let currentSet = new URLSearchParams(window.location.search).get("set");
+
   // STATE
   let state = await getState();
 
@@ -134,11 +136,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getQuestions() {
-    return state.sets[state.currentSet]?.questions || [];
+    return state.sets[currentSet]?.questions || [];
   }
 
   function renderSetInfo() {
-    const quiz = state.sets[state.currentSet];
+    const quiz = state.sets[currentSet];
     if (!quiz) return;
     quizTitleInput.value = quiz.name || "";
     quizDescInput.value = quiz.description || "";
@@ -406,7 +408,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function renderBuilder() {
-    const type = state.sets[state.currentSet]?.type;
+    const type = state.sets[currentSet]?.type;
     if (type === "flashcards") {
       questionListEl.style.display = "none";
       builderPanel.style.width = "100%";
@@ -429,7 +431,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const format = exportFormatSelect.value;
     const termSep = termSepInput.value || ";";
     const cardSep = cardSepInput.value || ",";
-    const safeName = state.sets[state.currentSet].name.replace(/[\\/:*?"<>\/]/g, "_");
+    const safeName = state.sets[currentSet].name.replace(/[\\/:*?"<>\/]/g, "_");
     const filename = `${safeName}.${format === "text" ? "txt" : format}`;
     const questions = getQuestions();
 
@@ -471,7 +473,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   addQuestionBtn.addEventListener("click", async () => {
     const type =
-      state.sets[state.currentSet]?.type === "flashcards" ? "flashcard" : "multiple-choice";
+      state.sets[currentSet]?.type === "flashcards" ? "flashcard" : "multiple-choice";
     const newQ = createQuestion(type);
     const questions = getQuestions();
     questions.push(newQ);
@@ -482,7 +484,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   questionListEl.addEventListener("click", (e) => {
     const item = e.target.closest(".question-item");
-    if (!item || state.sets[state.currentSet]?.type === "flashcards") return;
+    if (!item || state.sets[currentSet]?.type === "flashcards") return;
 
     const id = item.dataset.id;
     const questions = getQuestions();
@@ -495,7 +497,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   saveQuizInfoBtn.addEventListener("click", async () => {
-    const quiz = state.sets[state.currentSet];
+    const quiz = state.sets[currentSet];
     quiz.name = quizTitleInput.value.trim();
     quiz.description = quizDescInput.value.trim();
     const quizFile = quizInfoUploader.getFile();
@@ -517,7 +519,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   deleteSetBtn.addEventListener("click", async () => {
     if (confirm("Are you sure you want to delete this quiz set?")) {
-      const deleted = await deleteSet(state.currentSet, state);
+      const deleted = await deleteSet(currentSet, state);
       if (deleted) {
         await saveFullState(state);
         window.location.href = "./index.html";
@@ -529,19 +531,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   quizTypeSelect.addEventListener("change", async () => {
     if (confirm("Changing type will reset questions. Continue?")) {
-      state.sets[state.currentSet].type = quizTypeSelect.value;
+      state.sets[currentSet].type = quizTypeSelect.value;
       await saveState();
       renderBuilder();
     } else {
-      quizTypeSelect.value = state.sets[state.currentSet].type;
+      quizTypeSelect.value = state.sets[currentSet].type;
     }
   });
 
   previewQuizBtn.addEventListener("click", () => {
-    if (state.sets[state.currentSet].type === "flashcards") {
-      window.location.href = `./flashcards.html?set=${state.currentSet}&mode=review`; // review mode for preview
+    if (state.sets[currentSet].type === "flashcards") {
+      window.location.href = `./flashcards.html?set=${currentSet}&mode=review`; // review mode for preview
     } else {
-      window.location.href = `./quiz.html?set=${state.currentSet}&preview`;
+      window.location.href = `./quiz.html?set=${currentSet}&preview`;
     }
   });
 
@@ -592,7 +594,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   exportDownloadBtn.addEventListener("click", async () => {
     const format = exportFormatSelect.value;
-    const safeName = state.sets[state.currentSet].name.replace(/[\\/:*?"<>/]/g, "_");
+    const safeName = state.sets[currentSet].name.replace(/[\\/:*?"<>/]/g, "_");
     const filename = `${safeName}.${format === "text" ? "txt" : format}`;
     const content = getExportContent();
     const statusText = document.getElementById("export-status-text");
@@ -642,7 +644,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function initApp() {
     loadTheme(state.userPrefs.theme);
-    const setParam = new URLSearchParams(window.location.search).get("set");
     const setActions = new URLSearchParams(window.location.search).get("action");
 
     if (setActions) {
@@ -656,32 +657,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
-    if (setParam) {
-      state.currentSet = setParam;
-    } else {
+    if (!currentSet) {
       const type = new URLSearchParams(window.location.search).get("type") || "quiz";
       const newSetId = `i${Date.now()}`;
-      state.currentSet = newSetId;
+      currentSet = newSetId;
       state.sets[newSetId] = createSetTemplate(type);
       await saveState();
     }
 
-    if (!state.sets[state.currentSet]) {
-      state.sets[state.currentSet] = createSetTemplate("quiz");
+    if (!state.sets[currentSet]) {
+      state.sets[currentSet] = createSetTemplate("quiz");
       await saveState();
     }
 
-    if (Object.hasOwn(state.sets, state.currentSet) && !state.sets[state.currentSet].questions?.length) {
-      state.sets[state.currentSet].questions = [
+    if (Object.hasOwn(state.sets, currentSet) && !state.sets[currentSet].questions?.length) {
+      state.sets[currentSet].questions = [
         createQuestion(
-          state.sets[state.currentSet].type === "flashcards" ? "flashcard" : "multiple-choice",
+          state.sets[currentSet].type === "flashcards" ? "flashcard" : "multiple-choice",
         ),
       ];
       await saveState();
     }
 
     // properly disable export options that aren't compatible with this set type
-    if (state.sets[state.currentSet].type === "quiz") {
+    if (state.sets[currentSet].type === "quiz") {
       // quiz sets cannot be exported in CSV or plain text
 
       document.querySelector("#export-format option[value=csv]").disabled = true;

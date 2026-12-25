@@ -513,7 +513,6 @@ takeQuizBtn.addEventListener("click", async () => {
     attachedTo: currentSetID
   });
 
-  state.currentSet = studySetID;
   window.location.href = `./quiz.html?set=${studySetID}`;
 });
 

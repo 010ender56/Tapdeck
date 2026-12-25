@@ -306,7 +306,6 @@ practiceTestAction.addEventListener("click", async () => {
     attachedTo: setID
   });
 
-  state.currentSet = studySetID;
   window.location.href = `./quiz.html?set=${studySetID}`;
 });
 

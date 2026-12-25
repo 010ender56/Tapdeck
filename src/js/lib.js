@@ -524,7 +524,6 @@ export function initState(returnOnly = false) {
     },
     activeSetSubmissions: {},
     flashcardsProgress: {},
-    currentSet: "i0",
     currentIndex: -1,
   };
 
