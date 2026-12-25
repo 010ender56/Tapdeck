@@ -19,7 +19,6 @@ document.body.prepend(nav);
 let state;
 const isPreview = new URLSearchParams(window.location.search).has("preview");
 const currentSetID = new URLSearchParams(window.location.search).get("set");
-const studyFor = new URLSearchParams(window.location.search).get("study");
 
 const setNameEl = document.getElementById("set-name");
 const setDescEl = document.getElementById("set-desc");
@@ -107,33 +106,8 @@ async function loadAppState() {
 }
 
 async function initApp() {
-  const currentSet = state.currentSet;
-  
-  if (studyFor) {
-    let attachedSet = state.sets[studyFor];
-    let studySetID = Date.now();
-
-    let cardMap = {};
-    for (const card of attachedSet.questions) {
-      cardMap[card.text] = card.expectedAnswer;
-    }
-    
-    let studySet = generatePracticeQuiz(cardMap);
-
-    await updateState(`sets.${studySetID}`, {
-      name: `${attachedSet.name} (Quiz)`,
-      description: `Practice quiz for ${attachedSet.name}.`,
-      type: "quiz",
-      image: false,
-      oneWay: true,
-      questions: studySet,
-      attachedTo: studyFor,
-    });
-    
-    window.location.href = `./quiz.html?set=${studySetID}`;
-
-    return;
-  } else if (!currentSet) {
+  const currentSet = state.sets[currentSetID];
+  if (!currentSet) {
     alert("Set not found!");
     window.location.href = "./index.html";
     return;

@@ -14,6 +14,7 @@ import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeTextFile, writeFile } from "@tauri-apps/plugin-fs";
 import { shuffle, distance, pluralHelper, fileToBase64, capitalize } from "./utils.js";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import logo from "../assets/tapdeck.svg";
 
 export { shuffle, distance, pluralHelper, fileToBase64, capitalize }; // these are from utils.js
 
@@ -195,7 +196,7 @@ export async function copy(text) {
 }
 
 // TODO: native web alert dialogs look bad, need to create custom ones
-export async function yesNoDialog({ message, title = "Kumasio", kind = "warning" }, onYes, onNo) {
+export async function yesNoDialog({ message, title = "Tapdeck", kind = "warning" }, onYes, onNo) {
   const isTauri = globalThis.ENV === "tauri";
 
   const confirmed = isTauri
@@ -210,7 +211,7 @@ export async function yesNoDialog({ message, title = "Kumasio", kind = "warning"
 }
 
 export async function confirmationDialog(
-  { message, title = "Kumasio", kind = "warning" },
+  { message, title = "Tapdeck", kind = "warning" },
   onYes,
   onNo,
 ) {
@@ -229,7 +230,7 @@ export async function confirmationDialog(
 
 export async function messageDialog(
   body,
-  { title = "Kumasio", kind = "warning" },
+  { title = "Tapdeck", kind = "warning" },
   onOk,
   onClose,
 ) {
@@ -246,7 +247,7 @@ export async function messageDialog(
   }
 }
 
-export async function notification({ title = "Kumasio", body }) {
+export async function notification({ title = "Tapdeck", body }) {
   const isTauri = globalThis.ENV === "tauri";
 
   if (isTauri) {
@@ -511,7 +512,9 @@ export function initState(returnOnly = false) {
         flip: " ",
         undo: ""
       },
+      
       recentSets: [],
+      practiceConfig: {}
     },
     // gotta wire these up sometime
     isFirstTimeUser: false,
@@ -521,7 +524,6 @@ export function initState(returnOnly = false) {
     },
     activeSetSubmissions: {},
     flashcardsProgress: {},
-    currentSet: "i0",
     currentIndex: -1,
   };
 
@@ -793,6 +795,21 @@ export function matchShortcut(event, shortcutString) {
   }
 
   return modifierMatch;
+}
+
+export async function deleteSet(setID, stateObj = state) {
+  if (!setID || !stateObj.sets[setID]) return false;
+  delete stateObj.sets[setID];
+  const remaining = Object.keys(stateObj.sets);
+  if (remaining.length === 0) {
+    const id = `i${Date.now()}`;
+    stateObj.sets[id] = createSetTemplate("quiz");
+    stateObj.currentSet = id;
+  } else {
+    stateObj.currentSet = remaining[0];
+  }
+  await saveFullState(stateObj);
+  return true;
 }
 
 // 42 is everything

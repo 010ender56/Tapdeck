@@ -30,6 +30,9 @@ const toOverviewBtn = document.getElementById("overview-toggle-btn");
 const toConfidenceBtn = document.getElementById("confidence-toggle-btn");
 const toCardListBtn = document.getElementById("card-list-toggle-btn");
 const toPracticeQuizBtn = document.getElementById("practice-quiz-toggle-btn");
+const resetPracticeQuizSettings = document.getElementById("reset-pq-settings");
+const practiceQuizOrder = document.getElementById("pq-order");
+const practiceQuizOrderSwap = document.getElementById("pq-reverse-order");
 
 const cardSearchFilter = document.getElementById("card-filter");
 const cardSearchEl = document.getElementById("card-search");
@@ -38,6 +41,11 @@ const cardResults = document.querySelector(".card-list");
 const noResultsText = document.getElementById("no-card-results");
 
 async function initApp() {
+  // Load practice quiz config from state and set form fields
+  if (!setID) setID = new URLSearchParams(window.location.search).get("set");
+  if (setID) {
+    await loadPracticeConfig();
+  }
   state = await getState();
 
   if (state) {
@@ -202,19 +210,105 @@ function fuzzySearchCards(query, cards, progress) {
   });
 }
 
+async function loadPracticeConfig() {
+  const state = await getState();
+  const config = state.userPrefs.practiceConfig?.[setID] || {};
+  document.getElementById("pq-answers").value = config.numAnswers ?? 4;
+  document.getElementById("pq-can-change").checked = config.canChange ?? false;
+  document.getElementById("pq-order").value = config.order ?? "random";
+  document.querySelector("#pq-reverse-order span").textContent = `(Currently ${config.sortTopBottom ? "Top → Bottom" : "Bottom → Top"})`
+
+  // load question types
+  const types = config.questionTypes ?? ["multiple", "short", "long"];
+  document.getElementById("pq-type-mc").checked = types.includes("multiple");
+  document.getElementById("pq-type-short").checked = types.includes("short");
+  document.getElementById("pq-type-long").checked = types.includes("long");
+
+  if (config.sortTopBottom) {
+    practiceQuizOrderSwap.classList.add("btn");
+    practiceQuizOrderSwap.classList.remove("cta");
+  } else {
+    practiceQuizOrderSwap.classList.remove("btn");
+    practiceQuizOrderSwap.classList.add("cta");
+  }
+}
+
+function savePracticeConfig() {
+  const config = {
+    numAnswers: Number(document.getElementById("pq-answers").value),
+    canChange: document.getElementById("pq-can-change").checked,
+    order: document.getElementById("pq-order").value,
+    sortTopBottom: !practiceQuizOrderSwap.classList.contains("cta")
+  };
+  
+  // save question types
+  const questionTypes = [];
+  if (document.getElementById("pq-type-mc").checked) questionTypes.push("multiple");
+  if (document.getElementById("pq-type-short").checked) questionTypes.push("short");
+  if (document.getElementById("pq-type-long").checked) questionTypes.push("long");
+  config.questionTypes = questionTypes;
+  updateState(`userPrefs.practiceConfig.${setID}`, config);
+}
+
+["pq-answers", "pq-can-change", "pq-order", "pq-reverse-order", "pq-type-mc", "pq-type-short", "pq-type-long"].forEach(id => {
+  document.getElementById(id).addEventListener("change", savePracticeConfig);
+});
+
+resetPracticeQuizSettings.addEventListener("click", () => {
+  document.getElementById("pq-answers").value = 4;
+  document.getElementById("pq-can-change").checked = false;
+  document.getElementById("pq-order").value = "random";
+  document.querySelector("#pq-reverse-order span").textContent = "(Currently Top → Bottom)";
+  savePracticeConfig();
+});
+
 // event listeners
 cramAction.addEventListener("click", () => {
   window.location.href = `./flashcards.html?set=${setID}&mode=cram`;
 });
+
 studyAction.addEventListener("click", () => {
   window.location.href = `./flashcards.html?set=${setID}&mode=srs`;
 });
+
 reviewAction.addEventListener("click", () => {
   window.location.href = `./flashcards.html?set=${setID}&mode=review`;
 });
-practiceTestAction.addEventListener("click", () => {
-  window.location.href = `./quiz.html?study=${setID}`;
+
+practiceTestAction.addEventListener("click", async () => {
+  // generate a practice quiz set, then redirect to quiz.html
+  const state = await getState();
+  const attachedSet = state.sets[setID];
+  const studySetID = Date.now();
+
+  let cardMap = {};
+  for (const card of attachedSet.questions) {
+    cardMap[card.text] = card.expectedAnswer;
+  }
+
+  const pqConfig = state.userPrefs.practiceConfig?.[setID] || {};
+  const configAnswers = pqConfig.numAnswers ?? 4;
+  const configCanChange = pqConfig.canChange ?? false;
+  const configOrder = pqConfig.order ?? "random";
+  const configSortedTopBottom = pqConfig.sortTopBottom ?? true;
+  const configTypes = pqConfig.questionTypes ?? ["multiple", "short", "long"];
+
+  const { generatePracticeQuiz } = await import("./flashcards-utils.js");
+  let studySet = generatePracticeQuiz(cardMap, { numAnswers: configAnswers, canChange: configCanChange, order: configOrder, sortTopBottom: configSortedTopBottom, questionTypes: configTypes });
+
+  await updateState(`sets.${studySetID}`, {
+    name: `${attachedSet.name} (Quiz)`,
+    description: `Practice quiz for ${attachedSet.name}.`,
+    type: "quiz",
+    image: false,
+    oneWay: true,
+    questions: studySet,
+    attachedTo: setID
+  });
+
+  window.location.href = `./quiz.html?set=${studySetID}`;
 });
+
 playAction.addEventListener("click", () => {});
 
 toOverviewBtn.addEventListener("click", (e) => {
@@ -232,7 +326,23 @@ toPracticeQuizBtn.addEventListener("click", (e) => {
 
 cardClearBtn.addEventListener("click", () => {
   cardSearchEl.value = "";
+});
 
+resetPracticeQuizSettings.addEventListener("click", () => {
+  document.getElementById("pq-answers").value = 4;
+  document.getElementById("pq-can-change").checked = false;
+  document.getElementById("pq-order").value = "random";
+  practiceQuizOrderSwap.classList.remove("cta");
+  practiceQuizOrderSwap.classList.add("btn");
+  document.querySelector("#pq-reverse-order span").textContent = "(Currently Top → Bottom)"
+  
+});
+
+practiceQuizOrderSwap.addEventListener("click", () => {
+  const label = document.querySelector("#pq-reverse-order span");
+  practiceQuizOrderSwap.classList.toggle("cta");
+  practiceQuizOrderSwap.classList.toggle("btn");
+  label.textContent = `(Currently ${practiceQuizOrderSwap.classList.contains("cta") ? "Top → Bottom" : "Bottom → Top"})`
 });
 
 cardSearchFilter.addEventListener("change", (e) => {

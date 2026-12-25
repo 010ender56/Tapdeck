@@ -482,6 +482,40 @@ cramUndoBtn.addEventListener("click", undoCramAction);
 
 flashcard.addEventListener("click", flipCard);
 
+takeQuizBtn.addEventListener("click", async () => {
+  // generate a practice quiz set, then redirect to quiz.html
+  const attachedSet = state.sets[currentSetID];
+  const studySetID = Date.now();
+  console.log(attachedSet);
+
+  let cardMap = {};
+  for (const card of attachedSet.questions) {
+    cardMap[card.text] = card.expectedAnswer;
+  }
+
+  const pqConfig = state.userPrefs.practiceConfig?.[currentSetID] || {};
+  const configAnswers = pqConfig.numAnswers ?? 4;
+  const configCanChange = pqConfig.canChange ?? false;
+  const configOrder = pqConfig.order ?? "random";
+  const configSortedTopBottom = pqConfig.sortTopBottom ?? true;
+  const configTypes = pqConfig.questionTypes ?? ["multiple", "short", "long"];
+
+  const { generatePracticeQuiz } = await import("./flashcards-utils.js");
+  let studySet = generatePracticeQuiz(cardMap, { numAnswers: configAnswers, canChange: configCanChange, order: configOrder, sortTopBottom: configSortedTopBottom, questionTypes: configTypes });
+
+  await updateState(`sets.${studySetID}`, {
+    name: `${attachedSet.name} (Quiz)`,
+    description: `Practice quiz for ${attachedSet.name}.`,
+    type: "quiz",
+    image: false,
+    oneWay: true,
+    questions: studySet,
+    attachedTo: currentSetID
+  });
+
+  window.location.href = `./quiz.html?set=${studySetID}`;
+});
+
 // keyboard shortcuts
 document.body.addEventListener("keydown", (e) => {
   // ignore if typing in a field

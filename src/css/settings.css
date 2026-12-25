@@ -1,10 +1,9 @@
 body {
     position: relative;
     min-height: 100vh;
-}
-
-body header {
-    
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 150px 1fr;
 }
 
 .settings-layout {
@@ -17,9 +16,19 @@ body header {
     align-items: start;
 }
 
+#back {
+    grid-column-start: 1;
+    width: 100%;
+    margin: auto;
+}
+
 @media (max-width: 768px) {
     .settings-layout {
         grid-template-columns: 1fr;
+    }
+
+    .settings-layout {
+        grid-template-rows: 1fr;
     }
 }
 
@@ -150,10 +159,4 @@ body header {
     color: var(--surface);
     border-color: var(--accent);
     box-shadow: 0 2px 0 var(--border-main);
-}
-
-#back {
-    grid-column-start: 1;
-    width: 100%;
-    margin: auto;
 }

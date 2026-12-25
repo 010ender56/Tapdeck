@@ -1,19 +1,19 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "kumasio",
+  "productName": "tapdeck",
   "version": "../package.json",
-  "identifier": "com.ender.kumasio",
+  "identifier": "com.ender.tapdeck",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173/",
+    "devUrl": "http://localhost:5173/Tapdeck/",
     "beforeBuildCommand": "npm run build",
     "beforeDevCommand": "npm run dev"
   },
   "app": {
     "windows": [
       {
-        "title": "Kumasio",
-        "width": 800,
+        "title": "Tapdeck",
+        "width": 1000,
         "height": 600,
         "resizable": true,
         "fullscreen": false

@@ -1,3 +1,4 @@
+import { cancel } from "@tauri-apps/plugin-notification";
 import {
   loadTheme,
   createImageUploader,
@@ -37,17 +38,6 @@ const SETTINGS_CONFIG = {
         description: "No flashcard flip animations, page transitions, etc.",
       },
     ],
-  },
-  account: {
-    label: "Account",
-    settings: [
-      {
-      id: "userName",
-      label: "Display Name",
-      type: "text",
-      description: "The name shown on your profile."
-      }
-    ]
   },
   shortcuts: {
     label: "Keyboard Shortcuts",
@@ -104,30 +94,69 @@ const SETTINGS_CONFIG = {
       },
     ],
   },
-  danger: {
-    label: "Danger Zone",
-    isDangerous: true,
+  data: {
+    label: "Data",
     settings: [
       {
         id: "resetData",
         label: "Reset All Data",
         type: "button",
+        buttonLabel: "Reset",
         action: "reset",
         dangerous: true,
         description: "Permanently delete all your quiz data and preferences.",
+        onClick: async () => {
+          if (confirm("Are you sure you want to reset all data? This cannot be undone.")) {
+            await saveFullState(initState());
+            location.reload();
+          }
+        }
       },
     ],
   },
+  about: {
+    label: "About & Source",
+    settings: [
+      {
+        id: "openGithub",
+        label: "Github",
+        type: "button",
+        buttonLabel: "Open",
+        onClick: () => {
+          window.open("https://github.com/010ender56/Tapdeck", "_blank");
+        }
+      },
+      {
+        label: "View All Licenses",
+        type: "button",
+        buttonLabel: "View",
+        onClick: () => {
+          
+        } 
+      },
+      {
+        id: "versionLabel",
+        type: "label",
+        label: "Version",
+        description: "v1"
+      }
+    ],
+  }
 };
 
 let state;
 let currentCategory = "general";
 
+// callback registry for settings loaded
+const settingsLoadedCallbacks = [];
+export function onSettingsLoaded(cb) {
+  settingsLoadedCallbacks.push(cb);
+}
+
 async function initApp() {
   state = await getState();
-  if (state) {
-    loadTheme(state.userPrefs.theme);
-  }
+  // call all registered callbacks with the loaded state
+  settingsLoadedCallbacks.forEach(cb => cb(state));
 
   renderSidebar();
   renderContent();
@@ -138,28 +167,8 @@ async function initApp() {
     const backUrl = urlParams.get("back");
     const backSet = urlParams.get("set");
     const backBtn = document.getElementById("back");
-
-    console.log(backUrl);
-
     backBtn.onclick = () => {
       switch (backUrl) {
-        case "home":
-          window.location.href = "./index.html";
-          break;
-        case "editor":
-          if (backSet) {
-            window.location.href = `./editor.html?set=${backSet}`;
-          } else {
-            window.location.href = "./editor.html";
-          }
-          break;
-        case "quiz":
-          if (backSet) {
-            window.location.href = `./quiz.html?set=${backSet}`;
-          } else {
-            window.location.href = "./quiz.html";
-          }
-          break;
         case "import":
           window.location.href = "./import.html";
           break;
@@ -178,9 +187,7 @@ async function initApp() {
     let humanFriendlyPageName = backUrl.includes("?") ? backUrl.split("?")[0] : backUrl; // remove the URL queries
     humanFriendlyPageName = humanFriendlyPageName.includes("-") ? humanFriendlyPageName.split("-").join(" ") : humanFriendlyPageName; // remove hyphens
     humanFriendlyPageName = capitalize(humanFriendlyPageName, true); // finally, capitalize the string in title case
-    
-    document.getElementById("back").textContent =
-      `Back to ${humanFriendlyPageName}`;
+    document.getElementById("back").textContent = `Back to ${humanFriendlyPageName}`;
   } else {
     // no match found, redirect the user to the homepage
     document.getElementById("back").textContent = "Back to Home";
@@ -189,6 +196,12 @@ async function initApp() {
     };
   }
 }
+
+onSettingsLoaded((state) => {
+  if (state && state.userPrefs && state.userPrefs.theme) {
+    loadTheme(state.userPrefs.theme);
+  }
+});
 
 function renderSidebar() {
   const sidebar = document.getElementById("settings-sidebar");
@@ -218,13 +231,16 @@ function renderContent() {
   }
 
   // Loading state simulation
-  const skeleton = document.createElement("div");
-  skeleton.innerHTML = `
-                    <div class="skeleton" style="width: 40%; height: 24px; margin-bottom: 16px;"></div>
-                    <div class="skeleton" style="width: 100%; height: 60px; margin-bottom: 24px;"></div>
-                    <div class="skeleton" style="width: 100%; height: 60px; margin-bottom: 24px;"></div>
-                `;
-  content.appendChild(skeleton);
+  // Legacy code
+  /*
+    const skeleton = document.createElement("div");
+    skeleton.innerHTML = `
+                      <div class="skeleton" style="width: 40%; height: 24px; margin-bottom: 16px;"></div>
+                      <div class="skeleton" style="width: 100%; height: 60px; margin-bottom: 24px;"></div>
+                      <div class="skeleton" style="width: 100%; height: 60px; margin-bottom: 24px;"></div>
+                  `;
+    content.appendChild(skeleton);
+  */
   renderSettingsList();
 }
 
@@ -267,8 +283,8 @@ function createSettingElement(setting) {
   let input;
   
   // resolve value for potentially nested paths (e.g., "shortcuts.next")
-  const value = setting.id.includes('.') 
-    ? setting.id.split('.').reduce((acc, part) => acc && acc[part], state?.userPrefs) 
+  const value = setting.id && setting.id.includes('.')
+    ? setting.id.split('.').reduce((acc, part) => acc && acc[part], state?.userPrefs)
     : state?.userPrefs?.[setting.id];
 
   const finalValue = value ?? "";
@@ -277,7 +293,10 @@ function createSettingElement(setting) {
     input = document.createElement("input");
     input.type = "text";
     input.value = finalValue;
-    input.onchange = (e) => updateSetting(setting.id, e.target.value);
+    input.onchange = (e) => {
+      updateSetting(setting.id, e.target.value);
+      setting.onChange?.(e.target.value);
+    };
   } else if (setting.type === "select") {
     input = document.createElement("select");
     setting.options.forEach((opt) => {
@@ -287,12 +306,18 @@ function createSettingElement(setting) {
       if (opt === finalValue) option.selected = true;
       input.appendChild(option);
     });
-    input.onchange = (e) => updateSetting(setting.id, e.target.value);
+    input.onchange = (e) => {
+      updateSetting(setting.id, e.target.value);
+      setting.onChange?.(e.target.value);
+    };
   } else if (setting.type === "checkbox") {
     input = document.createElement("input");
     input.type = "checkbox";
     input.checked = !!finalValue;
-    input.onchange = (e) => updateSetting(setting.id, e.target.checked);
+    input.onchange = (e) => {
+      updateSetting(setting.id, e.target.checked);
+      setting.onChange?.(e.target.checked);
+    };
 
     const row = document.createElement("div");
     row.className = "row";
@@ -316,43 +341,107 @@ function createSettingElement(setting) {
       const btn = document.createElement("button");
       btn.className = `toggle-btn ${opt.value === finalValue ? "active" : ""}`;
       btn.textContent = opt.label;
-      btn.onclick = () => updateSetting(setting.id, opt.value);
+      btn.onclick = () => {
+        updateSetting(setting.id, opt.value);
+        setting.onChange?.(opt.value);
+      };
       input.appendChild(btn);
     });
   } else if (setting.type === "button") {
-    input = document.createElement("button");
-    input.className = setting.dangerous ? "danger btn" : "btn";
-    input.textContent = setting.label;
-    input.onclick = () => handleAction(setting.action);
+    const btn = document.createElement("button");
+    btn.className = setting.dangerous ? "danger btn" : "btn";
+    btn.textContent = setting.buttonLabel || setting.label;
+    btn.onclick = () => {
+      setting.onClick?.();
+    };
+
+    if (!setting.description) {
+      // if the description was NOT provided, the button is put inline with the title
+      input = btn;
+    } else {
+      // if the description was provided, the button is put on its own row
+      const btnWrapper = document.createElement("div");
+      btnWrapper.style.textAlign = "right";
+      btnWrapper.appendChild(btn);
+
+      const desc = document.createElement("div");
+      desc.className = "setting-description";
+      desc.textContent = setting.description;
+
+      const wrapper = document.createElement("div");
+      wrapper.className = setting.dangerous ? "dangerous-item" : "setting-item";
+      wrapper.appendChild(header);
+      wrapper.appendChild(desc);
+      wrapper.appendChild(btnWrapper);
+      return wrapper;
+    }
   } else if (setting.type === "keyboard-shortcut") {
     input = document.createElement("button");
+    input.type = "button";
     input.className = "kbd-button";
     input.textContent = finalValue === " " ? "Spacebar" : finalValue || "None";
-
+    
     input.onclick = () => {
-      input.textContent = "Press any key...";
+      if (input.classList.contains("listening")) return;
+    
+      const previousText = input.textContent;
+      input.textContent = "Press any key... (Esc to unassign)";
       input.classList.add("listening");
-
+    
+      const cleanup = () => {
+        input.classList.remove("listening");
+        window.removeEventListener("keydown", handleKeyDown, true);
+        window.removeEventListener("blur", cancelRecording);
+      };
+    
+      const cancelRecording = () => {
+        input.textContent = previousText;
+        cleanup();
+      };
+    
       const handleKeyDown = (e) => {
         e.preventDefault();
-        let shortcut = [];
+        e.stopPropagation();
+    
+        const modifierKeys = ["Control", "Alt", "Shift", "Meta"];
+        if (modifierKeys.includes(e.key)) return;
+    
+        // allow esc to revert unless combined
+        if (e.key === "Escape" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+          input.textContent = "None";
+          updateSetting(setting.id, "");
+          setting.onChange?.("");
+          cleanup()
+          return;
+        }
+    
+        const shortcut = [];
         if (e.ctrlKey) shortcut.push("Ctrl");
         if (e.altKey) shortcut.push("Alt");
         if (e.shiftKey) shortcut.push("Shift");
         if (e.metaKey) shortcut.push("Meta");
 
-        const modifierKeys = ["Control", "Alt", "Shift", "Meta"];
-        if (!modifierKeys.includes(e.key)) {
-          shortcut.push(e.key);
-        }
-
-        const shortcutString = shortcut.join(" + ") || e.key;
+        let keyName = e.key;
+        if (keyName === " ") keyName = "Spacebar";
+        else if (keyName.length === 1) keyName = keyName.toUpperCase();
+    
+        shortcut.push(keyName);
+    
+        const shortcutString = shortcut.join(" + ");
+        input.textContent = shortcutString;
+        cleanup();
         updateSetting(setting.id, shortcutString);
-        window.removeEventListener("keydown", handleKeyDown);
+        setting.onChange?.(shortcutString);
       };
 
-      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keydown", handleKeyDown, true);
+      window.addEventListener("blur", cancelRecording);
+      window.addEventListener("mousedown", cancelRecording);
     };
+  } else if (setting.type === "label") {
+    input = document.createElement("p");
+    input.id = setting?.id || "";
+    input.textContent = setting.label.trim();
   }
 
   if (input) {
@@ -373,18 +462,9 @@ function createSettingElement(setting) {
 async function updateSetting(id, value) {
   state = await updateState(`userPrefs.${id}`, value);
   if (id === "theme") {
-    loadTheme(value);
+    settingsLoadedCallbacks.forEach(cb => cb(state));
   }
   renderSettingsList();
-}
-
-async function handleAction(action) {
-  if (action === "reset") {
-    if (confirm("Are you sure you want to reset all data? This cannot be undone.")) {
-      await saveFullState(initState());
-      location.reload();
-    }
-  }
 }
 
 await initApp();

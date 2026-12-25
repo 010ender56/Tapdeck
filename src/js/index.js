@@ -12,7 +12,8 @@ import {
   showToast,
   trackRecentSet,
   getStudyInfo,
-  pluralHelper
+  pluralHelper,
+  deleteSet
 } from "./lib.js";
 import { getHumanReadableTimeDifference } from "./utils.js";
 import { createIcons, Trash, Download } from 'lucide';
@@ -44,7 +45,7 @@ let state;
 let sneezes = 0;
 let currentSet = 0;
 
-function showOverviewDialog(setID) {
+async function showOverviewDialog(setID) {
   if (!setID) throw new Error("need setID to open the overview dialog");
 
   // populate data
@@ -54,9 +55,9 @@ function showOverviewDialog(setID) {
 
   // set the quiz type
   if (setData.type === "quiz") {
-    overviewSetType.textContent = "Quiz";
+    overviewSetType.textContent = `Quiz · ${pluralHelper(setData.questions.length, "question")}`;
   } else if (setData.type === "flashcards") {
-    overviewSetType.textContent = "Flashcards";
+    overviewSetType.textContent = `Flashcards · ${pluralHelper(setData.questions.length, "card")}`;
   } else {
     overviewSetType.textContent = "Unknown";
   }
@@ -77,6 +78,7 @@ function showOverviewDialog(setID) {
   overviewDialog.showModal();
 
   // update
+  await (updateState("currentSet", setID));
   currentSet = setID;
 }
 
@@ -88,7 +90,15 @@ function injectMetadata(setID, state) {
     const setType = state.sets[setID].type;
 
     const lastPracticed = getHumanReadableTimeDifference(data.lastPracticed).generalUnit;
-    const lastPracticedStr = data.lastPracticed ? `Last practiced ${pluralHelper(lastPracticed.value, lastPracticed.name)} ago` : "Never practiced";
+    
+    let lastPracticedDuration = "";
+    if (lastPracticed.name === "second" || (lastPracticed.name === "minute" && lastPracticed.value === "1")) {
+      lastPracticedDuration = "just now"
+    } else {
+      lastPracticedDuration = pluralHelper(lastPracticed.value, lastPracticed.name) + " ago";
+    }
+    
+    const lastPracticedStr = data.lastPracticed ? `Last practiced ${lastPracticedDuration}` : "Never practiced";
   
     metadataContainer.classList.add("metadata-container");
     metadataContainer.innerHTML = `
@@ -173,8 +183,8 @@ async function initApp() {
 
       card.appendChild(injectMetadata(currentSet.id, state));
 
-      card.addEventListener("click", () => {
-        showOverviewDialog(key);
+      card.addEventListener("click", async () => {
+        await showOverviewDialog(currentSet.id);
       });
 
       recentGridFragment.appendChild(card);
@@ -198,8 +208,8 @@ async function initApp() {
 
       card.appendChild(injectMetadata(key, state));
 
-      card.addEventListener("click", () => {
-        showOverviewDialog(key);
+      card.addEventListener("click", async () => {
+        await showOverviewDialog(key);
       });
 
       globalGridFragment.appendChild(card);
@@ -234,8 +244,17 @@ async function initApp() {
     overviewDialog.close();
   });
 
-  deleteSetBtn.addEventListener("click", () => {
-    window.location.href = `./editor.html?set=${currentSet}&action=delete`;
+  deleteSetBtn.addEventListener("click", async () => {
+    if (confirm("Are you sure you want to delete this quiz set?")) {
+      const deleted = await deleteSet(currentSet, state);
+      if (deleted) {
+        showToast("info", "Set deleted.", 3000);
+        overviewDialog.close();
+        window.location.reload(); // Refresh to update UI
+      } else {
+        showToast("error", "Failed to delete set.", 3000);
+      }
+    }
   });
 
   exportSetBtn.addEventListener("click", () => {
