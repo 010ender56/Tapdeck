@@ -5,8 +5,7 @@ fn main() {
     println!("cargo:rerun-if-changed=Cargo.toml");
 
     let pkg_json_path = Path::new("../package.json");
-    let pkg_json = fs::read_to_string(pkg_json_path)
-        .expect("Failed to read ../package.json");
+    let pkg_json = fs::read_to_string(pkg_json_path).expect("Failed to read ../package.json");
 
     let npm_version = pkg_json
         .lines()
@@ -15,8 +14,7 @@ fn main() {
         .map(|val| val.trim().trim_matches(|c| c == '"' || c == ','))
         .expect("Could not find 'version' in ../package.json");
 
-    let cargo_version = env::var("CARGO_PKG_VERSION")
-        .expect("CARGO_PKG_VERSION not set");
+    let cargo_version = env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION not set");
 
     if npm_version != cargo_version {
         panic!(
