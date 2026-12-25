@@ -184,7 +184,7 @@ async function initApp() {
       card.appendChild(injectMetadata(currentSet.id, state));
 
       card.addEventListener("click", async () => {
-        await showOverviewDialog(key);
+        await showOverviewDialog(currentSet.id);
       });
 
       recentGridFragment.appendChild(card);
